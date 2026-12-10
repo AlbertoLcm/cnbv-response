@@ -1,0 +1,97 @@
+name: Build Executables (Windows & macOS Apple Silicon)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform_name }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform_name: windows-x64
+            bin_name: cnbv-response-automation-windows
+            artifact_name: cnbv-response-automation-windows
+            add_data_sep: ";"
+            extra_flags: ""
+            exe_path: dist/cnbv-response-automation-windows.exe
+          - os: macos-14
+            platform_name: macos-arm64
+            bin_name: cnbv-response-automation-macos-arm64
+            artifact_name: cnbv-response-automation-macos-arm64
+            add_data_sep: ":"
+            extra_flags: "--target-arch arm64"
+            exe_path: dist/cnbv-response-automation-macos-arm64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build executable with PyInstaller
+        shell: bash
+        run: |
+          pyinstaller \
+            --noconfirm \
+            --clean \
+            --onefile \
+            --console \
+            --name "${{ matrix.bin_name }}" \
+            --add-data "app/assets${{ matrix.add_data_sep }}app/assets" \
+            --collect-all playwright \
+            --collect-data docx \
+            --hidden-import openpyxl \
+            --hidden-import pandas \
+            ${{ matrix.extra_flags }} \
+            main.py
+
+      - name: Verify macOS architecture (Apple Silicon)
+        if: runner.os == 'macOS'
+        run: file "${{ matrix.exe_path }}"
+
+      - name: Upload executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.exe_path }}
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
