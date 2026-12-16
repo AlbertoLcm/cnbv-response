@@ -1,158 +1,96 @@
-name: Compilar CNBV Response Automation (Win & Mac)
+name: Compilar CNBV Response para Windows y macOS
 
 on:
   push:
-    branches: [ "main", "master" ]
-    tags:
-      - "v*"
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  # ==========================================
-  # JOB 1: COMPILACIÓN PARA WINDOWS (.exe)
-  # ==========================================
   build-windows:
+    name: Windows x64 (.exe)
     runs-on: windows-latest
+    timeout-minutes: 45
 
     steps:
-    - name: Descargar el código del repositorio
-      uses: actions/checkout@v4
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
 
-    - name: Configurar Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-        cache: 'pip'
-
-    - name: Instalar dependencias y PyInstaller
-      run: |
-        python -m pip install --upgrade pip
-        pip install pyinstaller
-        pip install -r requirements.txt
-
-    - name: Compilar Script con PyInstaller (Windows)
-      run: |
-        # IMPORTANTE: Usamos --console porque main.py pide fechas y credenciales SUGO por terminal (input / getpass)
-        pyinstaller --noconfirm --clean --onefile --console `
-          --name cnbv-response-automation-windows `
-          --collect-all playwright `
-          --collect-all fitz `
-          --collect-all pymupdf `
-          --collect-data docx `
-          --hidden-import openpyxl `
-          --hidden-import pandas `
-          --hidden-import httpx `
-          --add-data "app/assets;app/assets" `
-          main.py
-
-    - name: Preparar carpeta de entrega para el usuario (PowerShell)
-      run: |
-        # Crear estructura de entrega y subcarpeta app/ para credenciales
-        New-Item -ItemType Directory -Force -Path entregable\app
-
-        # Mover el ejecutable compilado
-        Move-Item -Path dist\cnbv-response-automation-windows.exe -Destination entregable\
-
-        # Crear plantilla vacía de app/credenciales.json (esperado por app/config.py)
-        $datos = @{
-            usuario = ""
-            contrasena = ""
-        }
-        $datos | ConvertTo-Json | Out-File -FilePath "entregable\app\credenciales.json" -Encoding utf8
-
-    - name: Guardar el entregable como Artefacto (Windows)
-      uses: actions/upload-artifact@v4
-      with:
-        name: cnbv-response-automation-windows
-        path: entregable/
-        if-no-files-found: error
-
-  # ==========================================
-  # JOB 2: COMPILACIÓN PARA MAC (Apple Silicon)
-  # ==========================================
-  build-macos:
-    runs-on: macos-latest
-
-    steps:
-    - name: Descargar el código del repositorio
-      uses: actions/checkout@v4
-
-    - name: Configurar Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-        cache: 'pip'
-
-    - name: Instalar dependencias y PyInstaller
-      run: |
-        python -m pip install --upgrade pip
-        pip install pyinstaller
-        pip install -r requirements.txt
-
-    - name: Compilar Script con PyInstaller (Mac)
-      run: |
-        # En Mac se usa ":" en add-data y --onefile --console para poder ingresar datos en la Terminal
-        pyinstaller --noconfirm --clean --onefile --console \
-          --name cnbv-response-automation-macos-arm64 \
-          --target-arch arm64 \
-          --collect-all playwright \
-          --collect-all fitz \
-          --collect-all pymupdf \
-          --collect-data docx \
-          --hidden-import openpyxl \
-          --hidden-import pandas \
-          --hidden-import httpx \
-          --add-data "app/assets:app/assets" \
-          main.py
-
-    - name: Preparar carpeta de entrega para el usuario (Bash)
-      run: |
-        mkdir -p entregable/app
-        mv dist/cnbv-response-automation-macos-arm64 entregable/
-        chmod +x entregable/cnbv-response-automation-macos-arm64
-
-        # Crear plantilla vacía de app/credenciales.json (esperado por app/config.py)
-        echo '{"usuario": "", "contrasena": ""}' > entregable/app/credenciales.json
-
-    - name: Guardar el entregable como Artefacto (Mac)
-      uses: actions/upload-artifact@v4
-      with:
-        name: cnbv-response-automation-macos-arm64
-        path: entregable/
-        if-no-files-found: error
-
-  # ==========================================
-  # JOB 3: PUBLICAR RELEASE (Opcional al crear tag v*)
-  # ==========================================
-  release:
-    name: Publicar GitHub Release
-    needs: [build-windows, build-macos]
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Descargar artefacto Windows
-        uses: actions/download-artifact@v4
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
         with:
-          name: cnbv-response-automation-windows
-          path: pkg-win
+          python-version: '3.12'
+          cache: pip
 
-      - name: Descargar artefacto Mac
-        uses: actions/download-artifact@v4
-        with:
-          name: cnbv-response-automation-macos-arm64
-          path: pkg-mac
-
-      - name: Empaquetar entregables en ZIP
+      - name: Instalar dependencias
+        shell: pwsh
         run: |
-          mkdir release-assets
-          (cd pkg-win && zip -r ../release-assets/cnbv-response-automation-windows.zip .)
-          (cd pkg-mac && chmod +x cnbv-response-automation-macos-arm64 && zip -r ../release-assets/cnbv-response-automation-macos-arm64.zip .)
+          python -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install -r requirements.txt pyinstaller
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Chrome debe estar instalado en el equipo del usuario.
 
-      - name: Crear Release en GitHub
-        uses: softprops/action-gh-release@v2
+      - name: Adaptar rutas para el ejecutable
+        shell: pwsh
+        run: |
+          @'
+          import os
+          import sys
+          from pathlib import Path
+          os.chdir(Path(sys.executable).resolve().parent)
+          import app.config
+          app.config.ARCHIVO_CREDENCIALES = "credenciales.json"
+          '@ | Set-Content -Path runtime_paths.py -Encoding utf8NoBOM
+          python -m compileall -q main.py app runtime_paths.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Compilar CNBVResponse.exe
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --console `
+            --name CNBVResponse `
+            --runtime-hook runtime_paths.py `
+            --collect-all playwright `
+            --collect-all pymupdf `
+            --collect-data docx `
+            --hidden-import openpyxl `
+            --hidden-import app.config `
+            --add-data "app/assets:app/assets" `
+            main.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'dist/CNBVResponse.exe')) {
+            throw 'No se genero dist/CNBVResponse.exe'
+          }
+
+      - name: Preparar entregable de Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path entregable | Out-Null
+          Copy-Item -Path 'dist/CNBVResponse.exe' -Destination 'entregable/CNBVResponse.exe'
+          $json = '{"usuario": "", "contrasena": ""}'
+          $destino = Join-Path (Get-Location).Path 'entregable/credenciales.json'
+          [System.IO.File]::WriteAllText($destino, $json, [System.Text.UTF8Encoding]::new($false))
+
+      - name: Publicar entregable Windows
+        uses: actions/upload-artifact@v4
         with:
-          files: release-assets/*.zip
+          name: CNBV-Response-Windows-x64
+          path: entregable/
+          if-no-files-found: error
+
+  build-macos:
+    name: macOS (${{ matrix.arch }}) (.app)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: Apple-Silicon
+            runner: macos-15
