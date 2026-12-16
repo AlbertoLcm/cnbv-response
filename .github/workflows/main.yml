@@ -26,7 +26,7 @@ jobs:
             add_data_sep: ";"
             extra_flags: ""
             exe_path: dist/cnbv-response-automation-windows.exe
-          - os: macos-14
+          - os: macos-latest
             platform_name: macos-arm64
             bin_name: cnbv-response-automation-macos-arm64
             artifact_name: cnbv-response-automation-macos-arm64
@@ -61,9 +61,12 @@ jobs:
             --name "${{ matrix.bin_name }}" \
             --add-data "app/assets${{ matrix.add_data_sep }}app/assets" \
             --collect-all playwright \
+            --collect-all fitz \
+            --collect-all pymupdf \
             --collect-data docx \
             --hidden-import openpyxl \
             --hidden-import pandas \
+            --hidden-import httpx \
             ${{ matrix.extra_flags }} \
             main.py
 
