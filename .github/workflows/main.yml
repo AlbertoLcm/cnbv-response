@@ -36,18 +36,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # Chrome debe estar instalado en el equipo del usuario.
 
-      - name: Adaptar rutas para el ejecutable
+      - name: Validar sintaxis Python
         shell: pwsh
         run: |
-          @'
-          import os
-          import sys
-          from pathlib import Path
-          os.chdir(Path(sys.executable).resolve().parent)
-          import app.config
-          app.config.ARCHIVO_CREDENCIALES = "credenciales.json"
-          '@ | Set-Content -Path runtime_paths.py -Encoding utf8NoBOM
-          python -m compileall -q main.py app runtime_paths.py
+          python -m compileall -q main.py app
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Compilar CNBVResponse.exe
@@ -55,7 +49,6 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --console `
             --name CNBVResponse `
-            --runtime-hook runtime_paths.py `
             --collect-all playwright `
             --collect-all pymupdf `
             --collect-data docx `
@@ -118,21 +111,12 @@ jobs:
           python -m pip check
           # Chrome debe estar instalado en el equipo del usuario.
 
-      - name: Adaptar rutas para la aplicacion
+      - name: Validar sintaxis Python
         shell: bash
         run: |
           set -euo pipefail
-          cat > runtime_paths.py <<'PY'
-          import os
-          import sys
-          from pathlib import Path
-          exe = Path(sys.executable).resolve()
-          bundle = next((p for p in exe.parents if p.suffix == '.app'), None)
-          os.chdir(bundle.parent if bundle else exe.parent)
-          import app.config
-          app.config.ARCHIVO_CREDENCIALES = 'credenciales.json'
-          PY
-          python -m compileall -q main.py app runtime_paths.py
+          python -m compileall -q main.py app
+          python -m unittest discover -s tests -v
 
       - name: Compilar CNBVResponse
         shell: bash
@@ -141,7 +125,6 @@ jobs:
           python -m PyInstaller --noconfirm --clean --onefile --console \
             --name CNBVResponse \
             --target-arch "${{ matrix.target }}" \
-            --runtime-hook runtime_paths.py \
             --collect-all playwright \
             --collect-all pymupdf \
             --collect-data docx \

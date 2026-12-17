@@ -7,19 +7,21 @@ Importa este módulo en lugar de definir constantes locales en cada archivo.
 
 import os
 
+from app.paths import DIRECTORIO_TRABAJO, archivo_credenciales
+
 # ---------------------------------------------------------------------------
 # Directorios y archivos de salida
 # ---------------------------------------------------------------------------
-FOLDER_GENERATES: str = "dist"
+FOLDER_GENERATES: str = str(DIRECTORIO_TRABAJO / "dist")
 FOLDER_DOCUMENTS: str = os.path.join(FOLDER_GENERATES, "documents")
 FOLDER_SITI_DOCS: str = os.path.join(FOLDER_GENERATES, "informes_aseguramientos")
-FOLDER_SITI_DOCS_ESPECIALES: str = os.path.join(FOLDER_GENERATES, "informes_especiales/positivas")
-FOLDER_SITI_DOCS_ESPECIALES_NEGATIVAS: str = os.path.join(FOLDER_GENERATES, "informes_especiales/negativas")
+FOLDER_SITI_DOCS_ESPECIALES: str = os.path.join(FOLDER_GENERATES, "informes_especiales", "positivas")
+FOLDER_SITI_DOCS_ESPECIALES_NEGATIVAS: str = os.path.join(FOLDER_GENERATES, "informes_especiales", "negativas")
 
-FOLDER_SITI_DOCS_HACENDARIO_INS: str = os.path.join(FOLDER_GENERATES, "informes_hacendario/insumos")
-FOLDER_SITI_DOCS_HACENDARIO_INF: str = os.path.join(FOLDER_GENERATES, "informes_hacendario/informativas")
+FOLDER_SITI_DOCS_HACENDARIO_INS: str = os.path.join(FOLDER_GENERATES, "informes_hacendario", "insumos")
+FOLDER_SITI_DOCS_HACENDARIO_INF: str = os.path.join(FOLDER_GENERATES, "informes_hacendario", "informativas")
 
-INPUT_FILE: str = "layout.xlsx"
+INPUT_FILE: str = str(DIRECTORIO_TRABAJO / "layout.xlsx")
 OUTPUT_EXCEL: str = os.path.join(FOLDER_GENERATES, "layout_folio_sugo.xlsx")
 OUTPUT_JSON: str = os.path.join(FOLDER_GENERATES, "extract_data.json")
 OUTPUT_JSON_ESPECIALES: str = os.path.join(FOLDER_GENERATES, "extract_data_especiales.json")
@@ -39,7 +41,7 @@ WORKS_DOWNLOADS = 30
 # ---------------------------------------------------------------------------
 # Credenciales y resultados CNBV
 # ---------------------------------------------------------------------------
-ARCHIVO_CREDENCIALES: str = "app/credenciales.json"
+ARCHIVO_CREDENCIALES: str = str(archivo_credenciales())
 
 # ---------------------------------------------------------------------------
 # Columnas esperadas en el layout Excel

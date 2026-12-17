@@ -8,12 +8,12 @@ from docx.enum.table import WD_ALIGN_VERTICAL
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from app.rpa.cnbv_downloader import obtener_ruta_carpeta_area
+from app.paths import DIRECTORIO_RECURSOS
 
 # ---------------------------------------------------------------------------
 # Constantes y Rutas
 # ---------------------------------------------------------------------------
-DIRECTORIO_ACTUAL = os.path.dirname(os.path.abspath(__file__))
-_LOGO_PATH = os.path.abspath(os.path.join(DIRECTORIO_ACTUAL, "..", "assets", "bbva.png"))
+_LOGO_PATH = str(DIRECTORIO_RECURSOS / "bbva.png")
 
 _DATOS_FIRMA = [
     "______________________________________",

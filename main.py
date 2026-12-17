@@ -25,6 +25,8 @@ from tqdm import tqdm
 from app.config import (
     COLUMNAS_CON_SUGO,
     FOLDER_DOCUMENTS,
+    FOLDER_GENERATES,
+    ARCHIVO_CREDENCIALES,
     FOLDER_SITI_DOCS,
     OUTPUT_EXCEL,
     OUTPUT_JSON,
@@ -527,6 +529,8 @@ def main() -> None:
     print_banner_ascii()
 
     _seccion("Configuración inicial")
+    _info(f"Credenciales CNBV: {ARCHIVO_CREDENCIALES}")
+    _info(f"Carpeta de resultados: {FOLDER_GENERATES}")
     inputs = recopilar_inputs()
 
     tiempo_total_inicio = time.time()

@@ -126,7 +126,7 @@ def extract_data_folios_to_json(
             }
         )
 
-    os.makedirs(os.path.dirname(json_output), exist_ok=True)
+    Path(json_output).parent.mkdir(parents=True, exist_ok=True)
 
     with open(json_output, "w", encoding="utf-8") as f:
         json.dump(resultados, f, ensure_ascii=False, indent=4)
