@@ -6,13 +6,23 @@ Importa este módulo en lugar de definir constantes locales en cada archivo.
 """
 
 import os
+import sys
+from pathlib import Path
 
-from app.paths import DIRECTORIO_TRABAJO, archivo_credenciales
+# Los archivos externos viven junto al ejecutable (o fuera de la .app).
+# Los recursos incluidos siguen dentro del paquete de PyInstaller.
+DIRECTORIO_RECURSOS = Path(__file__).resolve().parent / "assets"
+if getattr(sys, "frozen", False):
+    _ejecutable = Path(sys.executable).resolve()
+    _bundle = next((p for p in _ejecutable.parents if p.suffix.lower() == ".app"), None)
+    DIRECTORIO_BASE = _bundle.parent if _bundle else _ejecutable.parent
+else:
+    DIRECTORIO_BASE = Path(__file__).resolve().parent.parent
 
 # ---------------------------------------------------------------------------
 # Directorios y archivos de salida
 # ---------------------------------------------------------------------------
-FOLDER_GENERATES: str = str(DIRECTORIO_TRABAJO / "dist")
+FOLDER_GENERATES: str = str(DIRECTORIO_BASE / "dist")
 FOLDER_DOCUMENTS: str = os.path.join(FOLDER_GENERATES, "documents")
 FOLDER_SITI_DOCS: str = os.path.join(FOLDER_GENERATES, "informes_aseguramientos")
 FOLDER_SITI_DOCS_ESPECIALES: str = os.path.join(FOLDER_GENERATES, "informes_especiales", "positivas")
@@ -21,7 +31,7 @@ FOLDER_SITI_DOCS_ESPECIALES_NEGATIVAS: str = os.path.join(FOLDER_GENERATES, "inf
 FOLDER_SITI_DOCS_HACENDARIO_INS: str = os.path.join(FOLDER_GENERATES, "informes_hacendario", "insumos")
 FOLDER_SITI_DOCS_HACENDARIO_INF: str = os.path.join(FOLDER_GENERATES, "informes_hacendario", "informativas")
 
-INPUT_FILE: str = str(DIRECTORIO_TRABAJO / "layout.xlsx")
+INPUT_FILE: str = str(DIRECTORIO_BASE / "layout.xlsx")
 OUTPUT_EXCEL: str = os.path.join(FOLDER_GENERATES, "layout_folio_sugo.xlsx")
 OUTPUT_JSON: str = os.path.join(FOLDER_GENERATES, "extract_data.json")
 OUTPUT_JSON_ESPECIALES: str = os.path.join(FOLDER_GENERATES, "extract_data_especiales.json")
@@ -41,7 +51,11 @@ WORKS_DOWNLOADS = 30
 # ---------------------------------------------------------------------------
 # Credenciales y resultados CNBV
 # ---------------------------------------------------------------------------
-ARCHIVO_CREDENCIALES: str = str(archivo_credenciales())
+ARCHIVO_CREDENCIALES: str = str(
+    DIRECTORIO_BASE / "credenciales.json"
+    if getattr(sys, "frozen", False)
+    else DIRECTORIO_BASE / "app" / "credenciales.json"
+)
 
 # ---------------------------------------------------------------------------
 # Columnas esperadas en el layout Excel

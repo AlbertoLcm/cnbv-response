@@ -8,7 +8,7 @@ from docx.enum.table import WD_ALIGN_VERTICAL
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from app.rpa.cnbv_downloader import obtener_ruta_carpeta_area
-from app.paths import DIRECTORIO_RECURSOS
+from app.config import DIRECTORIO_RECURSOS
 
 # ---------------------------------------------------------------------------
 # Constantes y Rutas

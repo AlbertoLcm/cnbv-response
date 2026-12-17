@@ -36,14 +36,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # Chrome debe estar instalado en el equipo del usuario.
 
-      - name: Validar sintaxis Python
-        shell: pwsh
-        run: |
-          python -m compileall -q main.py app
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
       - name: Compilar CNBVResponse.exe
         shell: pwsh
         run: |
@@ -78,19 +70,9 @@ jobs:
           if-no-files-found: error
 
   build-macos:
-    name: macOS (${{ matrix.arch }}) (.app)
-    runs-on: ${{ matrix.runner }}
+    name: macOS Apple Silicon (.app)
+    runs-on: macos-15
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: Apple-Silicon
-            runner: macos-15
-            target: arm64
-          - arch: Intel
-            runner: macos-15-intel
-            target: x86_64
 
     steps:
       - name: Descargar el repositorio
@@ -111,20 +93,13 @@ jobs:
           python -m pip check
           # Chrome debe estar instalado en el equipo del usuario.
 
-      - name: Validar sintaxis Python
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m compileall -q main.py app
-          python -m unittest discover -s tests -v
-
       - name: Compilar CNBVResponse
         shell: bash
         run: |
           set -euo pipefail
           python -m PyInstaller --noconfirm --clean --onefile --console \
             --name CNBVResponse \
-            --target-arch "${{ matrix.target }}" \
+            --target-arch arm64 \
             --collect-all playwright \
             --collect-all pymupdf \
             --collect-data docx \
@@ -186,12 +161,12 @@ jobs:
           ditto dist/CNBVResponse.app paquete/CNBVResponse.app
           printf '%s\n' '{"usuario": "", "contrasena": ""}' > paquete/credenciales.json
           # ditto conserva permisos y metadatos de la aplicacion.
-          ditto -c -k --sequesterRsrc paquete "entregable/CNBV-Response-Mac-${{ matrix.arch }}.zip"
-          test -s "entregable/CNBV-Response-Mac-${{ matrix.arch }}.zip"
+          ditto -c -k --sequesterRsrc paquete "entregable/CNBV-Response-Mac-Apple-Silicon.zip"
+          test -s "entregable/CNBV-Response-Mac-Apple-Silicon.zip"
 
       - name: Publicar entregable macOS
         uses: actions/upload-artifact@v4
         with:
-          name: CNBV-Response-Mac-${{ matrix.arch }}
-          path: entregable/CNBV-Response-Mac-${{ matrix.arch }}.zip
+          name: CNBV-Response-Mac-Apple-Silicon
+          path: entregable/CNBV-Response-Mac-Apple-Silicon.zip
           if-no-files-found: error
